@@ -3,19 +3,34 @@
 What is queued for this repo, one item per heading. A session picking up work
 starts here; a session finishing one removes it or rewrites it as what is left.
 
-## Retiring standby hosts: confirm the keeper's own retirements (2026-12-04)
+## Every standby host start leaves an empty row on the phone (found 2026-12-05)
 
-Shipped in v1.18.0 and running in the installed Sky since about 23:45 on 2026-12-04.
-The keeper retires standby hosts whose project has had no turn for ten days or
-is parked, done or automated, once a host has been up a day and serves nothing ([STANDBY.md](docs/STANDBY.md#retiring-hosts)).
-`HostRetirer` was run by hand once, on hamilton-address-import: the host quit, its tab
-closed, and the keeper did not reopen it. Still to see: the timer path. Look in
-standby.log for `keeper: retired ...` lines from about 15 minutes after Sky starts. The
-preview named StreetComplete-fast, crs-guessing-game and power-pages-examiner;
-`SessionCli list --hosts` should no longer show them. A project a daily scheduled run
-touches (morning-briefs) never reads as quiet: mark it `automated` to retire its
-host. The copy of the rc skill in ~/.claude/skills still says hosts are never
-retired. Copy skills/rc over it.
+On the morning of 2026-12-05 the phone listed 14 empty `<project>-<word>-<word>`
+sessions nobody asked for. They looked like retirement's doing, but they were not.
+Wi-Fi lost connectivity at 05:04 (WLAN-AutoConfig 4003) and was back by 05:09. From
+05:16 all 18 standby hosts were gone. The keeper put them back in rounds: 05:17, 05:20,
+05:25, 05:34 and 05:51 for one group, and 05:18, 05:21, 05:26, 05:35 and 05:52 for the
+other. Each round died again until the last one held.
+**Why the rounds kept dying is unknown.** The network had been back for a while by then,
+and a ~4-minute "already served" hold does not explain a death 17 minutes later.
+Standby's hosts write no log, so nothing records why. Older logs show the same loop only
+on 2026-11-27 (the reboot test). The relaunch path is untouched by v1.18.0.
+
+The failed rounds created no server rows. The round that held created one per host: 18
+created at 05:36–05:52, 4 already archived, 14 left. This is the cost of the 11-27
+change (no more `--no-create-session-in-dir`, for environment reuse): **the
+pre-created session does come back as an empty row** on every fresh host. So any
+mass relaunch (outage, reboot, `restart --stale`) floods the phone. A fix is still to
+choose: archive a standby host's own pre-created row once the host is up and the
+row is still empty, go back to the flag, or leave it and give the user a cleanup command.
+
+## Retiring standby hosts: the timer path works (2026-12-05)
+
+Confirmed: the keeper retired power-pages-examiner, crs-guessing-game and
+StreetComplete-fast at 00:12 on 2026-12-05 (`keeper: retired ...` in standby.log),
+exactly the preview's three. Each tab closed and none was reopened. Still left: the
+copy of the rc skill in ~/.claude/skills says hosts are never retired. Copy
+skills/rc over it.
 
 ## Restore phone/desktop sessions after a reboot (found 2026-11-27)
 
