@@ -99,6 +99,28 @@ public class TerminalPlacementTests
         Assert.DoesNotContain("EncodedCommand", line);
     }
 
+    /// <summary>
+    /// One screen gives no position, but Windows Terminal can still take a tab: the session
+    /// joins the session window rather than falling back to a console window of its own.
+    /// </summary>
+    [Fact]
+    public void OneScreenStillOpensATab()
+    {
+        var line = TerminalLauncher.WindowArguments(LaunchLine.HostIn(@"C:\Code\sky", "sky"), null, windowsTerminal: true);
+
+        Assert.Contains("start \"\" wt.exe -w \"sky\" new-tab -d \"", line);
+        Assert.DoesNotContain("--pos", line);
+    }
+
+    [Fact]
+    public void NoWindowsTerminalIsAPlainConsole()
+    {
+        var line = TerminalLauncher.WindowArguments(LaunchLine.HostIn(@"C:\Code\sky", "sky"), null, windowsTerminal: false);
+
+        Assert.Contains("start \"\" powershell.exe -NoExit", line);
+        Assert.DoesNotContain("wt.exe", line);
+    }
+
     /// <summary>What arrives once Windows Terminal has unescaped it is still a host's command.</summary>
     [Fact]
     public void ThePlacedHostIsStillFoundAsAHost()

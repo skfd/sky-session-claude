@@ -74,7 +74,7 @@ public static class TerminalLauncher
     public static bool HasWindowsTerminal => FindWindowsTerminal() is not null;
 
     /// <summary>One command in a terminal of its own — a session, a resume, a fork.</summary>
-    public static void Start(string command) => Run(WindowArguments(command, Placement()));
+    public static void Start(string command) => Run(WindowArguments(command, Placement(), HasWindowsTerminal));
 
     /// <summary>
     /// Where a new window should open, as <c>wt --pos</c> takes it: on the second screen (see
@@ -127,20 +127,26 @@ public static class TerminalLauncher
     }
 
     /// <summary>
-    /// The <c>cmd</c> line that opens one command in a window of its own.
+    /// The <c>cmd</c> line that opens one command in a terminal: a tab of the
+    /// <see cref="SessionWindow"/> where Windows Terminal is installed, a console window of its
+    /// own where it is not.
     ///
-    /// With no <paramref name="position"/> it is a plain <c>start</c>, and Windows puts the
-    /// window where it likes — the primary screen. With one, it is a tab of the
-    /// <see cref="SessionWindow"/>, and the position is where that window opens if this tab is
-    /// the one that creates it (Windows Terminal ignores it otherwise). The shell under it is the same <c>powershell -NoExit</c> with the
-    /// same readable command line, which <see cref="HostShells"/> reads to find a host's shell;
-    /// the <c>;</c> after the <c>cd</c> goes to Windows Terminal escaped, and arrives as itself.
-    /// The folder is this process's, which is the one a plain <c>start</c> would have inherited.
+    /// Without Windows Terminal it is a plain <c>start</c>, and Windows puts the window where it
+    /// likes. With it, <paramref name="position"/> is where the session window opens if this tab
+    /// is the one that creates it (Windows Terminal ignores it otherwise), and with one screen
+    /// there is none to give. <paramref name="windowsTerminal"/> defaults to whether a position
+    /// was given, the two having arrived together before one screen could have a tab too. The
+    /// shell under it is the same <c>powershell -NoExit</c> with the same readable command line,
+    /// which <see cref="HostShells"/> reads to find a host's shell; the <c>;</c> after the
+    /// <c>cd</c> goes to Windows Terminal escaped, and arrives as itself. The folder is this
+    /// process's, which is the one a plain <c>start</c> would have inherited.
     /// </summary>
-    public static string WindowArguments(string command, string? position = null) =>
-        position is null
+    public static string WindowArguments(string command, string? position = null, bool? windowsTerminal = null) =>
+        !(windowsTerminal ?? position is not null)
             ? $"/c {Clear()}start \"\" powershell.exe -NoExit {Shell(command, CmdHazards)}"
-            : $"/c {Clear()}start \"\" wt.exe -w \"{SessionWindow}\" --pos {position} new-tab -d \"{Folder(Environment.CurrentDirectory)}\""
+            : $"/c {Clear()}start \"\" wt.exe -w \"{SessionWindow}\" "
+              + (position is null ? "" : $"--pos {position} ")
+              + $"new-tab -d \"{Folder(Environment.CurrentDirectory)}\""
               + $" powershell.exe -NoExit {EscapedShell(command)}";
 
     /// <summary>

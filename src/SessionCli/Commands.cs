@@ -1623,7 +1623,7 @@ internal static partial class Commands
         var tab = window is null ? null : new TerminalTab(folder, null, ClaudeLaunch.New(name, prompt));
         var position = TerminalLauncher.Placement();
         var line = tab is null
-            ? TerminalLauncher.WindowArguments(command, position)
+            ? TerminalLauncher.WindowArguments(command, position, TerminalLauncher.HasWindowsTerminal)
             : TerminalLauncher.TabArguments([tab], window!, position);
         if (line.Length > TerminalLauncher.LineBudget)
             throw new UsageException(
