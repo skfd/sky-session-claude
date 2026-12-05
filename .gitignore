@@ -3,6 +3,11 @@ sessions.json
 sessions-unfinished.json
 projects.json
 
+# The morning brief's queue and what SessionCli inbox made of it
+commands.json
+commands.last.json
+commands-result.json
+
 # .NET build output
 [Bb]in/
 [Oo]bj/

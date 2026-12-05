@@ -70,9 +70,9 @@ public class SessionRenamerTests : IDisposable
     [Fact]
     public void TheKeyFileIsFoundByPid()
     {
-        var expected = Path.Combine(_dir, "10304.750622206362141f4088d6a0032a7ac04036682ac8.key");
+        var expected = Path.Combine(_dir, "10304.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.key");
         File.WriteAllText(expected, "token");
-        File.WriteAllText(Path.Combine(_dir, "12832.b8fa1254a45a31802ff042499a6ff2d310f0848a.key"), "other");
+        File.WriteAllText(Path.Combine(_dir, "12832.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.key"), "other");
 
         Assert.Equal(expected, LiveSessionRegistry.KeyPathFor(10304, _dir));
     }
@@ -127,12 +127,12 @@ public class SessionRenamerTests : IDisposable
     /// </summary>
     [Fact]
     public void TheTokenIsAFieldInTheKeyFile() =>
-        Assert.Equal("f4088d6a0032a7ac04036682ac8d831a", SessionRenamer.PeerTokenIn(
-            """{"peerToken":"f4088d6a0032a7ac04036682ac8d831a","procStartFt":"134319823877640856"}"""));
+        Assert.Equal("0123456789abcdef0123456789abcdef", SessionRenamer.PeerTokenIn(
+            """{"peerToken":"0123456789abcdef0123456789abcdef","procStartFt":"100000000000000000"}"""));
 
     [Fact]
     public void AKeyFileWithNoTokenYieldsNone() =>
-        Assert.Null(SessionRenamer.PeerTokenIn("""{"procStartFt":"134319823877640856"}"""));
+        Assert.Null(SessionRenamer.PeerTokenIn("""{"procStartFt":"100000000000000000"}"""));
 
     /// <summary>
     /// An older or newer layout holding the bare token is still worth trying: the alternative
@@ -140,7 +140,7 @@ public class SessionRenamerTests : IDisposable
     /// </summary>
     [Fact]
     public void ABareTokenIsStillAToken() =>
-        Assert.Equal("f4088d6a0032a7ac", SessionRenamer.PeerTokenIn("  f4088d6a0032a7ac\n"));
+        Assert.Equal("0123456789abcdef", SessionRenamer.PeerTokenIn("  0123456789abcdef\n"));
 
     [Fact]
     public void AnEmptyKeyFileYieldsNone() =>
