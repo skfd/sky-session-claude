@@ -165,7 +165,15 @@ internal sealed class HostDto
     /// <summary>The line that puts it back, ready to paste — the same one a restart types.</summary>
     public required string Command { get; init; }
 
-    public static HostDto From(RemoteControlHost host, SweepVerdict verdict, int serving) => new()
+    /// <summary>
+    /// "retire", "held" or "keep" — what Sky's keeper makes of it on its next looks. Held is a
+    /// project that no longer wants a host, kept up for the reason given. See HostRetirePolicy.
+    /// </summary>
+    public required string Retire { get; init; }
+
+    public required string RetireReason { get; init; }
+
+    public static HostDto From(RemoteControlHost host, SweepVerdict verdict, int serving, HostRetireVerdict retire) => new()
     {
         Project = host.Project,
         Folder = host.Folder,
@@ -181,6 +189,8 @@ internal sealed class HostDto
         },
         RestartReason = verdict.Reason,
         Command = LaunchLine.HostAgain(host.Folder, host.CommandLine),
+        Retire = retire.Retire ? "retire" : retire.Unwanted ? "held" : "keep",
+        RetireReason = retire.Reason,
     };
 }
 

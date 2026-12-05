@@ -89,6 +89,40 @@ public sealed class StandbyKeeper
         };
     }
 
+    /// <summary>The hosts the previous retirement look would have retired — see <see cref="HoldRetire"/>.</summary>
+    private HashSet<int> _retireBefore = [];
+
+    /// <summary>When the last retirement look ran — see <see cref="RetireDue"/>.</summary>
+    private DateTime? _retireLookedAt;
+
+    /// <summary>
+    /// How often the keeper asks which hosts have outlived their project. A project goes quiet
+    /// over days, so a minute's precision buys nothing, and the question costs a full scan.
+    /// </summary>
+    public static readonly TimeSpan RetireEvery = TimeSpan.FromMinutes(15);
+
+    /// <summary>Whether a retirement look is due, and if so, mark it as made.</summary>
+    public bool RetireDue(DateTime now)
+    {
+        if (_retireLookedAt is { } last && now - last < RetireEvery) return false;
+        _retireLookedAt = now;
+        return true;
+    }
+
+    /// <summary>
+    /// The verdicts that may be acted on now: a host is retired only when two retirement looks
+    /// running both said so, the same rule as a host missing or a tab dead. The first look
+    /// after Sky starts therefore never retires anything — a quarter of an hour in which a
+    /// host you meant to keep can still be used, or a standing changed back.
+    /// </summary>
+    public IReadOnlyList<HostRetireVerdict> HoldRetire(IReadOnlyList<HostRetireVerdict> verdicts)
+    {
+        var before = _retireBefore;
+        var retiring = verdicts.Where(v => v.Retire).ToList();
+        _retireBefore = retiring.Select(v => v.Host.Pid).ToHashSet();
+        return retiring.Where(v => before.Contains(v.Host.Pid)).ToList();
+    }
+
     /// <summary>
     /// A look that found everything up, made without a plan. What was missing before is not
     /// missing now, and must not count as the first of two looks the next time it goes.

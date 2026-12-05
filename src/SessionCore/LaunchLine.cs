@@ -67,7 +67,11 @@ public static class LaunchLine
         return dropped.Trim();
     }
 
-    private static bool IsStandbys(string arguments) =>
+    /// <summary>
+    /// Whether a host's arguments are standby's own — known by the name prefix nobody types by
+    /// hand. A host started without it is somebody's, and standby neither rewrites nor retires it.
+    /// </summary>
+    public static bool IsStandbys(string arguments) =>
         System.Text.RegularExpressions.Regex.IsMatch(arguments, @"(?<![\w-])--remote-control-session-name-prefix(?![\w-])");
 
     /// <summary>The arguments of one of standby's hosts with Chrome on, unless they already say.</summary>

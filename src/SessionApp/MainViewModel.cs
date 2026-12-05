@@ -814,6 +814,11 @@ public partial class MainViewModel : ObservableObject
         IsPlanningStandby = true;
         try
         {
+            // Before the early return below, which is the usual case: retirement is about the
+            // hosts that are up, and those are exactly what "nothing missing" leaves alone.
+            if (Keeper.RetireDue(DateTime.Now))
+                await RetireQuietHostsAsync();
+
             if (StandbyCount == 0 && (await Task.Run(() => HostShells.Dead())).Count == 0)
             {
                 Keeper.AllUp();
@@ -840,6 +845,71 @@ public partial class MainViewModel : ObservableObject
         {
             IsPlanningStandby = false;
         }
+    }
+
+    /// <summary>Which retirement holds the log has already been told — kept apart from the keeper's own.</summary>
+    private readonly KeeperNotes _retireNotes = new();
+
+    /// <summary>
+    /// The keeper's slower look: take down the standby hosts whose project has gone quiet or
+    /// been set aside, when nothing would be lost (see <see cref="HostRetirePolicy"/>), one at
+    /// a time and each judged again just before it goes. Runs under the keeper's own gate, so
+    /// never alongside the button or a restart.
+    /// </summary>
+    private async Task RetireQuietHostsAsync()
+    {
+        var now = DateTime.Now;
+        var verdicts = await Task.Run(() => JudgeHostsForRetirement(now));
+
+        foreach (var line in _retireNotes.Lines(verdicts
+                     .Where(v => v.Unwanted && !v.Retire)
+                     .Select(v => new StandbySkip { Folder = v.Host.Folder, Project = v.Host.Project, Reason = v.Reason })))
+            StandbyLog.Write(line);
+
+        foreach (var verdict in Keeper.HoldRetire(verdicts))
+        {
+            var host = verdict.Host;
+            var result = await HostRetirer.RetireAsync(host, () => StillRetirable(host));
+            StandbyLog.Write(result.Ok
+                ? $"keeper: retired {host.Project} (pid {host.Pid}) — {verdict.Reason}; {result.Message}"
+                : $"keeper: did not retire {host.Project} (pid {host.Pid}) — {result.Message}");
+        }
+    }
+
+    /// <summary>Every live host, judged for retirement over a full scan.</summary>
+    private IReadOnlyList<HostRetireVerdict> JudgeHostsForRetirement(DateTime now)
+    {
+        var scanned = _scanner.Scan(new ScanOptions { All = true, Top = int.MaxValue });
+        var lastActive = HostRetirePolicy.LastActiveByFolder(scanned);
+        var tails = new Dictionary<string, SessionStatus?>(StringComparer.OrdinalIgnoreCase);
+        foreach (var info in scanned) tails[info.SessionId] = info.Status;
+
+        var standings = new ProjectStandingStore();
+        var live = LiveSessions.All();
+        var tree = ProcessTree.Snapshot();
+
+        return RemoteControlHosts.Running()
+            .Select(host => HostRetirePolicy.Judge(
+                host,
+                HostRetirePolicy.LastActiveIn(lastActive, host.Folder),
+                standings.Of(host.Folder),
+                HostRestartPolicy.LookAt(host, live, tree, id => tails.GetValueOrDefault(id), now),
+                now))
+            .ToList();
+    }
+
+    /// <summary>
+    /// The same host, still up, still serving nothing — asked right before the gesture, since
+    /// the phone may have started a conversation on it since the look.
+    /// </summary>
+    private static bool StillRetirable(RemoteControlHost host)
+    {
+        if (RemoteControlHosts.Running().FirstOrDefault(h =>
+                h.Pid == host.Pid && RemoteControlHosts.SameFolder(h.Folder, host.Folder)) is not { } current)
+            return false;
+
+        var look = HostRestartPolicy.LookAt(current, LiveSessions.All(), ProcessTree.Snapshot(), _ => null, DateTime.Now);
+        return look.Serving.Count == 0 && look.Verdict.Safety == SweepSafety.Safe;
     }
 
     /// <summary>"2 busy, 4 run under the desktop app" — the reasons, counted.</summary>

@@ -63,10 +63,15 @@ skips the dialog without recording acceptance.
 ## What not to offer
 
 - **There is no verb that stops a host.** `close --finished` and `close <id>` both refuse
-  to touch hosts and the `sdk-cli` conversations under them, by design. If the user wants
-  one gone, say that ending it means closing its tab: standby's hosts share
-  one Windows Terminal window called `sky-standby`, a tab per project, so closing a tab
-  ends that host and closing the window ends all of them.
+  to touch hosts and the `sdk-cli` conversations under them, by design. Sky's keeper
+  retires standby hosts itself: once a project has had no turn for ten days, or is parked,
+  done or automated, and the host has been up a day and serves nothing. `list --hosts`
+  shows the verdict in `Retire` / `RetireReason`. To end one sooner, or for good, say
+  that setting the project's standing (`SessionCli project parked <name> --note "..."`) retires it
+  within half an hour, or that closing its tab ends it now: standby's hosts share one
+  Windows Terminal window called `sky-standby`, a tab per project, so closing a tab ends
+  that host and closing the window ends all of them. A host the user started a few hours
+  ago is never retired for being old, so pointing `rc` at a quiet project is fine.
 - **Never hand-roll `claude rc`.** Launched without
   `--remote-control-session-name-prefix`, every session on their phone is named after the
   machine instead of the repo, and without `--chrome` none of them can drive the browser.

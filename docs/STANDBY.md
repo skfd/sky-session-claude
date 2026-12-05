@@ -18,7 +18,7 @@ A live host is the *only* thing that counts, and the registry gets no say in eit
 
 A repo that has since been deleted is reported rather than `cd`-ed into, because a shell that cannot reach a folder stays where it started. And two kinds of folder are not projects at all: the worktrees an agent makes under a repo's `.claude`, which are the newest folders on disk at exactly the moment they stop being folders, and anything without a `.git` — a home folder, the folder every repo sits under, wherever a terminal happened to be open when a question came up. Those look exactly like projects in a transcript, with the same recency and often more sessions than the real ones, and they cost a row each on a screen that is nothing but rows. All of it is reported with the reason rather than dropped quietly, and none of the rules apply to `--in <path>`, where you are pointing and pointing beats any rule about it.
 
-One thing standby does not do is clean up after itself. `claude rc` will not ask about trust — it says to run `claude` in the folder once and stops — so a folder Claude Code has never seen gets no host, which the plan says out loud rather than pretending otherwise. And at the other end of the day, `close --finished` cannot take a host away: hosts are invisible to it and their conversations are deliberately protected. Ending the hosts is still a thing you do by hand.
+One thing standby does not do is clean up after itself. `claude rc` will not ask about trust — it says to run `claude` in the folder once and stops — so a folder Claude Code has never seen gets no host, which the plan says out loud rather than pretending otherwise. And at the other end of the day, `close --finished` cannot take a host away: hosts are invisible to it and their conversations are deliberately protected. What does take them away is the keeper, once a project has stopped wanting one — see [Retiring hosts](#retiring-hosts). Ending one sooner is still a thing you do by hand: close its tab.
 
 ## The button
 
@@ -27,6 +27,22 @@ One thing standby does not do is clean up after itself. `claude rc` will not ask
 ## The keeper
 
 **Standby stays up.** A host can die under you — a network drop, a sleep — and its tab stays up looking alive, because the PowerShell standby opened it in is still sitting at a prompt. So for as long as Sky runs, once a minute it checks whether a project from this week has lost its host, and if one has it puts it back without asking: typed into the tab the dead host left (the dead host's last words stay above the new one's), or a new tab when there is none. A dead tab nothing needs any more — a project with a live host again, or one that has fallen out of the week — gets `exit 0` and closes. A folder whose host keeps going down waits longer each time (two minutes, doubling to an hour; half an hour up wipes the slate), so a host that cannot connect does not get relaunched every minute. The keeper records folder trust only when Sky was started with `--standby` (the Run entry); otherwise a never-trusted project waits for the button. Nothing is touched on the first look — a host missing, or a tab dead, has to be so on two looks a minute apart — because `SessionCli restart --stale` leaves exactly that picture for a second or two between quitting a host and typing it back. A `--multi` instance does not keep anything. The button and `SessionCli standby` reuse and close dead tabs the same way. What the keeper did, and what it held off on and why, goes in `%APPDATA%\sky-session-claude\standby.log`.
+
+## Retiring hosts
+
+**Standby hosts go away once their project has gone quiet or been set aside.** Standby opens a host for every project of the week and the keeper puts back any that go down, but for a long time nothing took one away: a host lives as long as the machine stays up, so a laptop not rebooted for a fortnight had the phone listing every project of the fortnight, and a project marked parked stayed reachable until the next reboot. Reboots were the only retirement there was.
+
+So every quarter of an hour the keeper also asks which hosts have outlived their project, and takes one down when all of this holds:
+
+- **The project no longer wants it**: no turn in the folder for ten days (the week standby opens with, plus three, so a project at the edge of the week keeps its host a little longer), or the project is parked, done or automated (`SessionCli project parked <name> --note "…"`).
+- **Standby started it.** It carries standby's name prefix. A bare `claude rc` somebody typed is left alone.
+- **It has been up for a day.** `standby --in` and the `rc` skill start hosts with standby's flags in whatever folder they are pointed at, old or parked, and pointing beats any rule — for a day. Every `restart --stale` starts that clock again.
+- **It is serving nothing.** Stricter than a restart, which goes through idle conversations because it puts the host back. Retiring a host does not put it back, so one conversation open on the phone is enough to keep it.
+- **Two looks agree**, a quarter of an hour apart, so the first look after Sky starts never takes anything down. The host is judged once more immediately before it goes.
+
+A host whose folder has no session the scan can see is kept: not knowing how long it has been quiet is not the same as quiet. Retiring is the exit gesture, never a kill, and then `exit 0` to the tab, but only when the tab is one standby opened. Each retirement goes in `standby.log`, and so does each host that would go but is held, once, with the reason. What the phone loses is the folder's row. Its old conversations stay in their transcripts, crossed out until a host is back in the folder, which happens the next time you work there and standby opens one.
+
+`list --hosts` previews it. Each host carries `Retire` — `retire`, `held` (the project no longer wants it, but something above is keeping it up) or `keep` — and `RetireReason`.
 
 ## Starting with Windows
 

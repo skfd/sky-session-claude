@@ -156,4 +156,50 @@ public class StandbyKeeperTests
         Assert.Empty(plan.Open);
         Assert.Empty(plan.Close);
     }
+
+    // --- retiring hosts -----------------------------------------------------
+
+    private static HostRetireVerdict Retiring(int pid, bool retire = true) => new()
+    {
+        Host = new RemoteControlHost { Pid = pid, Folder = $@"C:\Code\p{pid}", ProcessName = "claude.exe" },
+        Unwanted = true,
+        Retire = retire,
+        Reason = "last turn 14 days ago",
+    };
+
+    /// <summary>
+    /// The keeper does not put a retired host back, so it waits for two looks to agree — the
+    /// first look after Sky starts never takes anything down.
+    /// </summary>
+    [Fact]
+    public void AHostIsRetiredOnlyWhenTwoLooksAgree()
+    {
+        var keeper = new StandbyKeeper();
+
+        Assert.Empty(keeper.HoldRetire([Retiring(1), Retiring(2)]));
+        var second = keeper.HoldRetire([Retiring(1), Retiring(3)]);
+
+        Assert.Equal([1], second.Select(v => v.Host.Pid));
+    }
+
+    [Fact]
+    public void AHostHeldInBetweenStartsItsTwoLooksAgain()
+    {
+        var keeper = new StandbyKeeper();
+
+        keeper.HoldRetire([Retiring(1)]);
+        keeper.HoldRetire([Retiring(1, retire: false)]);
+
+        Assert.Empty(keeper.HoldRetire([Retiring(1)]));
+    }
+
+    [Fact]
+    public void RetirementLooksAreAQuarterOfAnHourApart()
+    {
+        var keeper = new StandbyKeeper();
+
+        Assert.True(keeper.RetireDue(Now));
+        Assert.False(keeper.RetireDue(Now.AddMinutes(14)));
+        Assert.True(keeper.RetireDue(Now + StandbyKeeper.RetireEvery));
+    }
 }

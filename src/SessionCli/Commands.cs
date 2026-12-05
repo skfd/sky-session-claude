@@ -209,6 +209,11 @@ internal static partial class Commands
         var tails = scanned.ToDictionary(
             i => i.SessionId, i => (SessionStatus?)i.Status, StringComparer.OrdinalIgnoreCase);
         var found = new List<HostDto>();
+        // What the keeper would retire, judged by the keeper's own rule over the same scan, so
+        // this is the preview of it. Over a narrowed scan a folder can read as having no
+        // sessions, and that reads as keep: unknown is never quiet.
+        var lastActive = HostRetirePolicy.LastActiveByFolder(scanned);
+        var standings = new ProjectStandingStore();
 
         foreach (var host in RemoteControlHosts.Running())
         {
@@ -221,14 +226,12 @@ internal static partial class Commands
                 && !host.Project.Contains(search, StringComparison.OrdinalIgnoreCase)
                 && !host.Folder.Contains(search, StringComparison.OrdinalIgnoreCase)) continue;
 
-            var serving = RemoteControlHosts.Serving(host, running, tree.Parents)
-                .Select(s => new HostRestartPolicy.Served(s, tails.GetValueOrDefault(s.SessionId)))
-                .ToList();
+            var look = HostRestartPolicy.LookAt(
+                host, running, tree, id => tails.GetValueOrDefault(id), DateTime.Now);
+            var retire = HostRetirePolicy.Judge(
+                host, HostRetirePolicy.LastActiveIn(lastActive, host.Folder), standings.Of(host.Folder), look, DateTime.Now);
 
-            var verdict = HostRestartPolicy.Judge(
-                host, serving, RemoteControlHosts.ConversationsUnder(host.Pid, tree.Children), DateTime.Now);
-
-            found.Add(HostDto.From(host, verdict, serving.Count));
+            found.Add(HostDto.From(host, look.Verdict, look.Serving.Count, retire));
         }
 
         return found;
@@ -511,9 +514,8 @@ internal static partial class Commands
             var host = OneHost(hosts, wanted);
 
             var tree = ProcessTree.Snapshot();
-            var serving = RemoteControlHosts.Serving(host, live.Values.SelectMany(v => v), tree.Parents)
-                .Select(s => new HostRestartPolicy.Served(s, infos.GetValueOrDefault(s.SessionId)?.Status))
-                .ToList();
+            var (verdict, serving) = HostRestartPolicy.LookAt(
+                host, live.Values.SelectMany(v => v), tree, id => infos.GetValueOrDefault(id)?.Status, DateTime.Now);
 
             targets = new List<(LiveSession, SessionStatus?, string, NameInputs)>();
 
@@ -522,9 +524,6 @@ internal static partial class Commands
                     "it is serving the session this command is running in — pass --force if you mean it"));
             else
             {
-                var verdict = HostRestartPolicy.Judge(
-                    host, serving, RemoteControlHosts.ConversationsUnder(host.Pid, tree.Children), DateTime.Now);
-
                 // Ask proceeds, because you pointed at this one — but never quietly. A host
                 // serving a conversation that is waiting on you loses the question when it
                 // goes, and the row is the only place that can be said.
@@ -580,9 +579,8 @@ internal static partial class Commands
 
                 // What a host is serving, one level down: the sessions it spawned are its
                 // children in the process tree, and they are where all the state lives.
-                var serving = RemoteControlHosts.Serving(host, running, tree.Parents)
-                    .Select(s => new HostRestartPolicy.Served(s, infos.GetValueOrDefault(s.SessionId)?.Status))
-                    .ToList();
+                var (hostVerdict, serving) = HostRestartPolicy.LookAt(
+                    host, running, tree, id => infos.GetValueOrDefault(id)?.Status, DateTime.Now);
 
                 // The self-guard reaches one level further than it does for sessions: quitting
                 // a host takes down the conversation this command is running in with it.
@@ -591,9 +589,6 @@ internal static partial class Commands
                     skipped.Add(HostSkip(host, "it is serving the session this command is running in"));
                     continue;
                 }
-
-                var hostVerdict = HostRestartPolicy.Judge(
-                    host, serving, RemoteControlHosts.ConversationsUnder(host.Pid, tree.Children), DateTime.Now);
 
                 if (!hostVerdict.CanSweep) skipped.Add(HostSkip(host, hostVerdict.Reason));
                 else hostTargets.Add((host, null));   // a sweep takes only what needs no caveat

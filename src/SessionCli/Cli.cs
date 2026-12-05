@@ -199,7 +199,8 @@ internal static class Cli
             automated  a scheduled job keeps it alive; nobody works in it
             active     back on the list (clears the entry)
           Anything not active drops out of --unfinished (sessions and projects) and out
-          of `standby`; `list --projects` carries it as Standing on every row.
+          of `standby`, and Sky retires its standby host once it serves nothing;
+          `list --projects` carries it as Standing on every row.
 
         Acting
           SessionCli fork <id> --at-prompt <n>   branch from before prompt n (no terminal)

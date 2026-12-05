@@ -26,6 +26,30 @@ public static class HostRestartPolicy
     /// <summary>One conversation a host is serving: what the registry says, and what its file ends on.</summary>
     public readonly record struct Served(LiveSession Live, SessionStatus? Tail);
 
+    /// <summary>A host judged: what it is serving, and the verdict that follows from it.</summary>
+    public sealed record Look(SweepVerdict Verdict, IReadOnlyList<Served> Serving);
+
+    /// <summary>
+    /// Gather what a host is serving and judge it — the one copy of that every caller uses,
+    /// so a listing, a restart and the keeper retiring a host can never disagree about it.
+    /// <paramref name="tail"/> is what a session's file ends on, or null when it was not scanned.
+    /// </summary>
+    public static Look LookAt(
+        RemoteControlHost host,
+        IEnumerable<LiveSession> live,
+        (Dictionary<int, int> Parents, Dictionary<int, List<ProcRef>> Children) tree,
+        Func<string, SessionStatus?> tail,
+        DateTime now)
+    {
+        var serving = RemoteControlHosts.Serving(host, live, tree.Parents)
+            .Select(s => new Served(s, tail(s.SessionId)))
+            .ToList();
+
+        return new Look(
+            Judge(host, serving, RemoteControlHosts.ConversationsUnder(host.Pid, tree.Children), now),
+            serving);
+    }
+
     /// <summary>
     /// Judge one host. <paramref name="serving"/> is every live session it spawned,
     /// <paramref name="childProcesses"/> is how many claude processes sit under it in the
