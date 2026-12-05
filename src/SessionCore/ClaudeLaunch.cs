@@ -86,9 +86,10 @@ public static class ClaudeLaunch
     /// v1.11.1 to keep empty rows off the phone) the CLI skips that pointer altogether: each
     /// standby made a new environment, crossed out every conversation of the last one, and
     /// left the phone filing new conversations on dead environments. Found 2026-11-27 after
-    /// a reboot; see NEXT.md. When the pointer is fresh the host takes the session it names
-    /// as its pre-created one, so a restart adds no empty row; one older than the CLI's
-    /// pointer lifetime gets a new one.
+    /// a reboot; see NEXT.md. The empty row is real, though: on 2026-12-05 the hosts the
+    /// keeper put back after a Wi-Fi drop each made a new one, fourteen on the phone by
+    /// morning. So a sweep's hosts have their rows archived once they are up (see
+    /// <see cref="QuietRows"/>), and a host you asked for by name keeps its row.
     ///
     /// <c>--spawn</c> is written out for a harder reason: unset, and with no answer recorded
     /// for the project, the host stops on a "same-dir or worktree?" question before it serves

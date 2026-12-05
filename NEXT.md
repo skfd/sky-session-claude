@@ -3,26 +3,44 @@
 What is queued for this repo, one item per heading. A session picking up work
 starts here; a session finishing one removes it or rewrites it as what is left.
 
-## Every standby host start leaves an empty row on the phone (found 2026-12-05)
+## Sweeps archive their hosts' empty rows: watch it work (2026-12-05)
 
-On the morning of 2026-12-05 the phone listed 14 empty `<project>-<word>-<word>`
-sessions nobody asked for. They looked like retirement's doing, but they were not.
-Wi-Fi lost connectivity at 05:04 (WLAN-AutoConfig 4003) and was back by 05:09. From
-05:16 all 18 standby hosts were gone. The keeper put them back in rounds: 05:17, 05:20,
-05:25, 05:34 and 05:51 for one group, and 05:18, 05:21, 05:26, 05:35 and 05:52 for the
-other. Each round died again until the last one held.
-**Why the rounds kept dying is unknown.** The network had been back for a while by then,
-and a ~4-minute "already served" hold does not explain a death 17 minutes later.
-Standby's hosts write no log, so nothing records why. Older logs show the same loop only
-on 2026-11-27 (the reboot test). The relaunch path is untouched by v1.18.0.
+Built in dev on 2026-12-05 and not released yet ([STANDBY.md](docs/STANDBY.md#empty-rows-after-a-sweep),
+`QuietRows`). The user's rule: mass starts should leave no sessions around, and a single
+start (rc, `standby --in`, `restart --host`) keeps its new one. The trigger was 14 empty
+`<project>-<word>-<word>` rows on the phone that morning, with these causes:
 
-The failed rounds created no server rows. The round that held created one per host: 18
-created at 05:36–05:52, 4 already archived, 14 left. This is the cost of the 11-27
-change (no more `--no-create-session-in-dir`, for environment reuse): **the
-pre-created session does come back as an empty row** on every fresh host. So any
-mass relaunch (outage, reboot, `restart --stale`) floods the phone. A fix is still to
-choose: archive a standby host's own pre-created row once the host is up and the
-row is still empty, go back to the flag, or leave it and give the user a cleanup command.
+- **Wi-Fi lost connectivity at 05:04** (WLAN-AutoConfig 4003) and was back by 05:09.
+- **From 05:16 all 18 standby hosts were gone.** The keeper put them back in five rounds
+  (05:17 to 05:52). Every round died again until the last one held.
+- **Only the round that held made rows**, one per host: 18 rows, 4 of which the user
+  archived. I archived the other 14 by hand through the API, and all 18 hosts stayed up.
+
+Retirement was not involved.
+
+Still to see:
+- **`keeper: archived …` lines in standby.log** after the next sweep or put-back. The
+  live read worked: `PointerFor` and `CodeRows.GetAsync` against the real files and API.
+  No archive has gone through `Settle` yet.
+- **Release gate: a host coming back on a pointer whose row is archived.** Every
+  pointer names an archived row now, and once this ships every pointer always will.
+  This is not tested; the user chose to build without the test. Settle is safe
+  either way: an archived row is left as it is, and an unarchived one is archived
+  again. The open question is whether the CLI still starts in that case. Before
+  releasing, restart one standby host (`restart --host`) and check that it comes up.
+  Also check whether its pointer's environmentId stays the same. Today's ids are in
+  `%TEMP%\pointer-envs-2026-12-05.txt`.
+- **Environments were not reused this morning.** That breaks the premise of the 11-27
+  item below. address-importer-friend's 00:31 and 05:48 hosts registered different
+  environments (env_01Km… and env_01Rew…), and so did night-advisors' 22:55 and 05:52
+  hosts (env_01Dw… and env_01KB…). Possible causes: the pointer was older than the
+  CLI's lifetime, or the server dropped an environment whose host died without
+  signing off. If reuse does not survive a host dying, pre-creation buys less than
+  thought, and `--no-create-session-in-dir` deserves another look.
+- **Why the rounds kept dying is unknown.** The network had been back for a while,
+  and a ~4-minute "already served" hold does not explain a death 17 minutes later.
+  Standby's hosts write no log. The only other day with the same loop is 2026-11-27
+  (the reboot test). Giving hosts `--debug-file` would answer it next time.
 
 ## Retiring standby hosts: the timer path works (2026-12-05)
 

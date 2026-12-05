@@ -677,6 +677,11 @@ internal static partial class Commands
                 continue;
             }
 
+            // A sweep's hosts come back without leaving an empty row each on the phone; one
+            // you named with --host keeps its row, as the session you are about to open.
+            if (args.Has("stale")) QuietRows.Expect([host.Folder], DateTime.UtcNow);
+            else QuietRows.Forget([host.Folder]);
+
             var result = HostRestarter.RestartAsync(host).GetAwaiter().GetResult();
             if (result.Ok) done++;
             items.Add(HostItem(host, result.Ok, $"its host{note}: {result.Message}"));
@@ -2088,7 +2093,16 @@ internal static partial class Commands
         // invocation — see StandbyLauncher, and TerminalLauncher.StartTabs for why it is one and
         // not sixteen. Without Windows Terminal it falls back to the window per project this
         // used to open, which is what `where` reports.
+        // `--in` is you asking for that one host, and its row is the session you are about
+        // to open, even if a sweep's entry for the folder is still waiting.
+        if (!dry && args.Has("in")) QuietRows.Forget(plan.Open.Select(t => t.Folder));
+
         var outcome = dry ? null : StandbyLauncher.Launch(plan);
+
+        // A sweep's hosts should not leave an empty row each on the phone; Sky's keeper
+        // archives them once they are up (QuietRows).
+        if (outcome is not null && !args.Has("in"))
+            QuietRows.Expect(plan.Open.Select(t => t.Folder), DateTime.UtcNow);
 
         var where = TerminalLauncher.HasWindowsTerminal ? "a tab" : "a terminal";
 

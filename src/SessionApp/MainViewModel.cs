@@ -710,6 +710,10 @@ public partial class MainViewModel : ObservableObject
             // split both wait between steps. See StandbyLauncher for which tab each host gets.
             var outcome = await Task.Run(() => StandbyLauncher.Launch(plan));
             Keeper.Attempted(plan.Open.Select(t => t.Folder), DateTime.Now);
+
+            // Every way in here is a sweep: the button, the sign-in start, the keeper putting
+            // back what it lost. None of them should leave an empty row per host on the phone.
+            QuietRows.Expect(plan.Open.Select(t => t.Folder), DateTime.UtcNow);
             StandbyLog.Write($"opened {string.Join(", ", plan.Open.Select(t => t.Project))}: {outcome.Summary()}");
 
             var named = string.Join(", ", plan.Open.Select(t => t.Project));
@@ -819,6 +823,10 @@ public partial class MainViewModel : ObservableObject
             if (Keeper.RetireDue(DateTime.Now))
                 await RetireQuietHostsAsync();
 
+            // The empty rows the last sweep's hosts made, archived once each host is up.
+            foreach (var line in await Task.Run(() => QuietRows.Settle(_codeRows, DateTime.UtcNow)))
+                StandbyLog.Write(line);
+
             if (StandbyCount == 0 && (await Task.Run(() => HostShells.Dead())).Count == 0)
             {
                 Keeper.AllUp();
@@ -846,6 +854,9 @@ public partial class MainViewModel : ObservableObject
             IsPlanningStandby = false;
         }
     }
+
+    /// <summary>The phone's rows on the server, for archiving a sweep's empty ones.</summary>
+    private readonly CodeRows _codeRows = new();
 
     /// <summary>Which retirement holds the log has already been told — kept apart from the keeper's own.</summary>
     private readonly KeeperNotes _retireNotes = new();
