@@ -22,7 +22,7 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>SkySessionClaude</AssemblyName>
     <Product>Sky Session Claude</Product>
-    <Description>Desktop viewer and resumer for Claude Code sessions.</Description>
+    <Description>Keeps Claude Code on this PC reachable from your phone, and counts the sessions that still need you.</Description>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <ApplicationIcon>app.ico</ApplicationIcon>
   </PropertyGroup>

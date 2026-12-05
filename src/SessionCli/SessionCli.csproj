@@ -17,7 +17,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>SessionCli</AssemblyName>
     <Product>Sky Session Claude CLI</Product>
-    <Description>Headless session scanner: emits the session list as JSON for the morning brief.</Description>
+    <Description>Sky Session Claude from the command line: lists, starts, restarts, closes and marks Claude Code sessions, as JSON.</Description>
   </PropertyGroup>
 
 </Project>
