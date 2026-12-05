@@ -46,6 +46,8 @@ public static class LaunchLine
     /// days and a served folder is passed over, so this is the only road by which an older
     /// host ever gets it. Only standby's own hosts are given it, known by the name prefix
     /// nobody types by hand, and a <c>--no-chrome</c> somebody chose is left where it is.
+    /// With Chrome turned off in Sky's settings nothing is added, and nothing is taken away
+    /// either: a host that already says <c>--chrome</c> was started that way on purpose.
     /// </summary>
     public static string HostAgain(string folder, string? commandLine) =>
         ProcessCommandLine.ArgumentsOf(commandLine) is { } arguments && RemoteControlHosts.IsHostCommand(arguments)
@@ -71,6 +73,7 @@ public static class LaunchLine
     /// <summary>The arguments of one of standby's hosts with Chrome on, unless they already say.</summary>
     private static string WithChrome(string arguments) =>
         IsStandbys(arguments)
+        && SkySettings.Chrome()
         && !System.Text.RegularExpressions.Regex.IsMatch(arguments, @"(?<![\w-])--(no-)?chrome(?![\w-])")
             ? $"{arguments} --chrome"
             : arguments;

@@ -13,7 +13,9 @@ namespace SessionCore;
 /// browser all the time here, and a session that wakes up without its Chrome tools finds out
 /// mid-task. The "Enabled by default" setting does not cover this: the CLI ignores it for a
 /// remote session, and a <c>--print</c> child of a host starts with no Chrome tools at all
-/// unless the flag was passed. Spelled out, it stops depending on any of that.
+/// unless the flag was passed. Spelled out, it stops depending on any of that. Someone
+/// without the extension turns it off with <c>"chrome": false</c> in Sky's settings file
+/// (<see cref="SkySettings.Chrome"/>), and then no launch or host carries it.
 ///
 /// The name goes in under <c>--name</c>, never as the optional argument to
 /// <c>--remote-control</c>: the two are separate flags inside the CLI and only <c>--name</c>
@@ -103,7 +105,8 @@ public static class ClaudeLaunch
         + (namePrefix is { Length: > 0 }
             ? $" --remote-control-session-name-prefix {SessionName.Quote(namePrefix)}"
             : "")
-        + " --spawn=same-dir --chrome";
+        + " --spawn=same-dir"
+        + ChromeFlag();
 
     private static string Line(string? sessionId, string? name)
     {
@@ -115,6 +118,8 @@ public static class ClaudeLaunch
         // anything following it would have to be that name. Nothing follows it here, and
         // the one thing ever appended downstream — --fork-session — starts with a dash,
         // which the flag will not swallow.
-        return $"{line} --chrome --remote-control";
+        return $"{line}{ChromeFlag()} --remote-control";
     }
+
+    private static string ChromeFlag() => SkySettings.Chrome() ? " --chrome" : "";
 }
