@@ -94,7 +94,7 @@ public class TerminalPlacementTests
     {
         var line = TerminalLauncher.WindowArguments(LaunchLine.HostIn(@"C:\Code\sky", "sky"), "-1894,26");
 
-        Assert.Contains("start \"\" wt.exe -w new --pos -1894,26 new-tab -d \"", line);
+        Assert.Contains("start \"\" wt.exe -w \"sky\" --pos -1894,26 new-tab -d \"", line);
         Assert.Contains("powershell.exe -NoExit -Command \"cd 'C:\\Code\\sky'\\; claude rc", line);
         Assert.DoesNotContain("EncodedCommand", line);
     }

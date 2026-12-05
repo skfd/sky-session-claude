@@ -38,8 +38,9 @@ public sealed record TerminalTab(string Folder, string? Title, string Command);
 /// <c>cmd</c> clears them before it starts anything.
 ///
 /// Where Windows Terminal is installed and there is a second screen, every new window opens on
-/// it (see <see cref="TerminalPlacement"/>) — which is why a window of its own goes through
-/// <c>wt</c> there instead of a plain <c>start</c>: only <c>wt</c> takes a position.
+/// it (see <see cref="TerminalPlacement"/>) — which is why a session goes through <c>wt</c>
+/// there instead of a plain <c>start</c>: only <c>wt</c> takes a position, and only <c>wt</c>
+/// can put it in a tab of the <see cref="SessionWindow"/> rather than a window of its own.
 /// </summary>
 public static class TerminalLauncher
 {
@@ -53,6 +54,17 @@ public static class TerminalLauncher
     /// is still up.
     /// </summary>
     public const string StandbyWindow = "sky-standby";
+
+    /// <summary>
+    /// The Windows Terminal window every session the app opens joins as a tab — a resume, a
+    /// new one, a fork, a revive. It used to be <c>-w new</c>, a window per session, which the
+    /// second-screen placement then stacked into a pile of windows on that screen. Named for
+    /// the same reason as <see cref="StandbyWindow"/>: the first launch makes it, where
+    /// <see cref="TerminalPlacement"/> says, and every later one finds it wherever it has been
+    /// dragged since. It is not the standby window, so closing that one to stop the hosts
+    /// never takes a working session with it.
+    /// </summary>
+    public const string SessionWindow = "sky";
 
     /// <summary>
     /// Whether tabs are available at all. Callers word what they promise from this: standby
@@ -118,8 +130,9 @@ public static class TerminalLauncher
     /// The <c>cmd</c> line that opens one command in a window of its own.
     ///
     /// With no <paramref name="position"/> it is a plain <c>start</c>, and Windows puts the
-    /// window where it likes — the primary screen. With one, it is a new Windows Terminal window
-    /// told where to open. The shell under it is the same <c>powershell -NoExit</c> with the
+    /// window where it likes — the primary screen. With one, it is a tab of the
+    /// <see cref="SessionWindow"/>, and the position is where that window opens if this tab is
+    /// the one that creates it (Windows Terminal ignores it otherwise). The shell under it is the same <c>powershell -NoExit</c> with the
     /// same readable command line, which <see cref="HostShells"/> reads to find a host's shell;
     /// the <c>;</c> after the <c>cd</c> goes to Windows Terminal escaped, and arrives as itself.
     /// The folder is this process's, which is the one a plain <c>start</c> would have inherited.
@@ -127,7 +140,7 @@ public static class TerminalLauncher
     public static string WindowArguments(string command, string? position = null) =>
         position is null
             ? $"/c {Clear()}start \"\" powershell.exe -NoExit {Shell(command, CmdHazards)}"
-            : $"/c {Clear()}start \"\" wt.exe -w new --pos {position} new-tab -d \"{Folder(Environment.CurrentDirectory)}\""
+            : $"/c {Clear()}start \"\" wt.exe -w \"{SessionWindow}\" --pos {position} new-tab -d \"{Folder(Environment.CurrentDirectory)}\""
               + $" powershell.exe -NoExit {EscapedShell(command)}";
 
     /// <summary>
