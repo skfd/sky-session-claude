@@ -3,6 +3,22 @@
 What is queued for this repo, one item per heading. A session picking up work
 starts here; a session finishing one removes it or rewrites it as what is left.
 
+## Retiring standby hosts: watch it in the running Sky (2026-12-04)
+
+The keeper now retires standby hosts whose project has had no turn for ten days or
+is parked/done/automated, once up a day and serving nothing ([STANDBY.md](docs/STANDBY.md#retiring-hosts)).
+In main since e9cd71f, not yet in the installed Sky, which runs the keeper. The
+decision is unit-tested and previewed by `list --hosts` (Retire / RetireReason);
+`HostRetirer` was run by hand once on hamilton-address-import (parked): host quit,
+tab closed, the installed keeper did not reopen it. Not yet seen: the timer path
+(`RetireDue` -> two looks -> `keeper: retired ...` in standby.log) in a running
+Sky. After the next release, check standby.log for `retired` lines about 30 min
+after Sky starts. On 2026-12-04 the preview named StreetComplete-fast,
+crs-guessing-game and power-pages-examiner. A project a daily scheduled run
+touches (morning-briefs) never reads as quiet; mark it `automated` to retire its
+host. The copy of the rc skill in ~/.claude/skills still says hosts are never
+retired. Copy it over again from skills/rc after the release.
+
 ## Restore phone/desktop sessions after a reboot (found 2026-11-27)
 
 After a restart every Remote Control conversation showed a crossed-out laptop

@@ -13,7 +13,7 @@ SessionCli list --unfinished        # only what is still on the hook — the use
 SessionCli list --status waiting-you --project foo --search migration
 SessionCli list --live              # open in a terminal right now
 SessionCli list --stale             # live, but behind the installed build (hosts too)
-SessionCli list --hosts             # every Remote Control host, behind or not
+SessionCli list --hosts             # every Remote Control host, behind or not, and whether Sky would retire it
 SessionCli show <id>                # one session in full, with its fork points
 SessionCli live                     # what's running, straight from the registry
 SessionCli peek <id>                # what a live session's terminal shows right now

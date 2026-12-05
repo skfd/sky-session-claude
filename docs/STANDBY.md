@@ -36,7 +36,7 @@ So every quarter of an hour the keeper also asks which hosts have outlived their
 
 - **The project no longer wants it**: no turn in the folder for ten days (the week standby opens with, plus three, so a project at the edge of the week keeps its host a little longer), or the project is parked, done or automated (`SessionCli project parked <name> --note "…"`).
 - **Standby started it.** It carries standby's name prefix. A bare `claude rc` somebody typed is left alone.
-- **It has been up for a day.** `standby --in` and the `rc` skill start hosts with standby's flags in whatever folder they are pointed at, old or parked, and pointing beats any rule — for a day. Every `restart --stale` starts that clock again.
+- **It has been up for a day.** `standby --in`, the `rc` skill and a wide `--since` start hosts with standby's flags in folders that may be old or parked, and pointing beats any rule — for a day. Every `restart --stale` starts that clock again.
 - **It is serving nothing.** Stricter than a restart, which goes through idle conversations because it puts the host back. Retiring a host does not put it back, so one conversation open on the phone is enough to keep it.
 - **Two looks agree**, a quarter of an hour apart, so the first look after Sky starts never takes anything down. The host is judged once more immediately before it goes.
 
