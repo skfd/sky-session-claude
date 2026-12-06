@@ -5,7 +5,8 @@ starts here; a session finishing one removes it or rewrites it as what is left.
 
 ## Sweeps archive their hosts' empty rows: watch it work (2026-12-05)
 
-Built in dev on 2026-12-05 and not released yet ([STANDBY.md](docs/STANDBY.md#empty-rows-after-a-sweep),
+Shipped in v1.18.1, installed and running since about 18:45 on 2026-12-05. The user chose
+to release before the restart test below was run ([STANDBY.md](docs/STANDBY.md#empty-rows-after-a-sweep),
 `QuietRows`). The user's rule: mass starts should leave no sessions around, and a single
 start (rc, `standby --in`, `restart --host`) keeps its new one. The trigger was 14 empty
 `<project>-<word>-<word>` rows on the phone that morning, with these causes:
@@ -22,7 +23,7 @@ Still to see:
 - **`keeper: archived …` lines in standby.log** after the next sweep or put-back. The
   live read worked: `PointerFor` and `CodeRows.GetAsync` against the real files and API.
   No archive has gone through `Settle` yet.
-- **Release gate: a host coming back on a pointer whose row is archived.** Every
+- **Untested: a host coming back on a pointer whose row is archived.** Every
   pointer names an archived row now, and once this ships every pointer always will.
   This is not tested; the user chose to build without the test. Settle is safe
   either way: an archived row is left as it is, and an unarchived one is archived
