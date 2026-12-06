@@ -5,7 +5,7 @@ starts here; a session finishing one removes it or rewrites it as what is left.
 
 ## Sweeps archive their hosts' empty rows: watch it work (2026-12-05)
 
-Shipped in v1.18.1, installed and running since about 18:45 on 2026-12-05. The user chose
+Shipped in v1.18.1, installed and running since 19:12 on 2026-12-05. The user chose
 to release before the restart test below was run ([STANDBY.md](docs/STANDBY.md#empty-rows-after-a-sweep),
 `QuietRows`). The user's rule: mass starts should leave no sessions around, and a single
 start (rc, `standby --in`, `restart --host`) keeps its new one. The trigger was 14 empty
@@ -27,8 +27,8 @@ Still to see:
   pointer names an archived row now, and once this ships every pointer always will.
   This is not tested; the user chose to build without the test. Settle is safe
   either way: an archived row is left as it is, and an unarchived one is archived
-  again. The open question is whether the CLI still starts in that case. Before
-  releasing, restart one standby host (`restart --host`) and check that it comes up.
+  again. The open question is whether the CLI still starts in that case. To
+  answer it, restart one standby host (`restart --host`) and check that it comes up.
   Also check whether its pointer's environmentId stays the same. Today's ids are in
   `%TEMP%\pointer-envs-2026-12-05.txt`.
 - **Environments were not reused this morning.** That breaks the premise of the 11-27
