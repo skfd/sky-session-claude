@@ -3,7 +3,7 @@
 What is queued for this repo, one item per heading. A session picking up work
 starts here; a session finishing one removes it or rewrites it as what is left.
 
-## Sweeps archive their hosts' empty rows: watch it work (2026-12-05)
+## Sweeps archive their hosts' empty rows: what is left to see (2026-12-07)
 
 Shipped in v1.18.1, installed and running since 19:12 on 2026-12-05. The user chose
 to release before the restart test below was run ([STANDBY.md](docs/STANDBY.md#empty-rows-after-a-sweep),
@@ -20,9 +20,9 @@ start (rc, `standby --in`, `restart --host`) keeps its new one. The trigger was 
 Retirement was not involved.
 
 Still to see:
-- **`keeper: archived …` lines in standby.log** after the next sweep or put-back. The
-  live read worked: `PointerFor` and `CodeRows.GetAsync` against the real files and API.
-  No archive has gone through `Settle` yet.
+- **Archiving works end to end.** The keeper put back comentality.com in a new tab at
+  21:08 on 2026-12-05 and archived its row, comentality-com-abstract-bonbon, at 21:09.
+  The queue emptied after that.
 - **Untested: a host coming back on a pointer whose row is archived.** Every
   pointer names an archived row now, and once this ships every pointer always will.
   This is not tested; the user chose to build without the test. Settle is safe
