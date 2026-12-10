@@ -73,8 +73,30 @@ public class StandbyWindowTests
     {
         var line = TerminalLauncher.TabArguments([Tab("cowork")], TerminalLauncher.StandbyWindow);
 
-        Assert.StartsWith("/c set \"CLAUDE_CODE_CHILD_SESSION=\" & set \"CLAUDE_CODE_SESSION_ID=\" & start", line);
+        Assert.StartsWith("/c set \"CLAUDE_CODE_CHILD_SESSION=\" & set \"CLAUDE_CODE_SESSION_ID=\" & ", line);
+
+        // The entrypoint above all: inherited, it registers a terminal as sdk-cli and the
+        // sweeps pass it by. The messaging token is another session's credential.
+        foreach (var name in new[] { "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_MESSAGING_TOKEN", "CLAUDECODE" })
+            Assert.Contains($"set \"{name}=\" & ", line);
+        Assert.Contains("& start", line);
+
+        // Only session markers: what settings.json sets is every session's own to apply.
+        Assert.DoesNotContain("CLAUDE_CODE_USE_POWERSHELL_TOOL", line);
     }
+
+    /// <summary>
+    /// The hosted conversations a <c>claude rc</c> host spawns are started with
+    /// <c>--print --sdk-url</c>; a terminal session never is. What tells the two apart when
+    /// both say sdk-cli.
+    /// </summary>
+    [Theory]
+    [InlineData("\"C:\\Users\\kk\\.local\\bin\\claude.exe\" \"Read the brief\" --name x --chrome --remote-control", true)]
+    [InlineData("\"C:\\Users\\kk\\.local\\bin\\claude.exe\" --resume 1ba96ae4 --chrome --remote-control", true)]
+    [InlineData("C:\\Users\\kk\\.local\\bin\\claude.exe --print --sdk-url https://api.anthropic.com/v1/code/sessions/cse_01 --session-id cse_01", false)]
+    [InlineData("claude.exe -p hello", false)]
+    public void TellsATerminalCommandLineFromAHostedOne(string commandLine, bool terminal) =>
+        Assert.Equal(terminal, LiveSessions.IsTerminalCommandLine(commandLine));
 
     /// <summary>
     /// A drive root is the one folder that ends in a backslash, and <c>-d "C:\"</c> would

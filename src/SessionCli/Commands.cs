@@ -732,6 +732,13 @@ internal static partial class Commands
     /// looking at, so it takes only what <see cref="ClosePolicy"/> can prove is over, states
     /// its plan, and waits to be told twice.
     /// </summary>
+    /// <summary>
+    /// The session's own claim, if it still stands — a claim made before the operator's last
+    /// prompt is dead, and one with no file to check it against cannot be shown to stand.
+    /// </summary>
+    private static Declared StandingClaim(Declaration? claim, SessionInfo? info) =>
+        claim is not null && info is not null && claim.StillStands(info) ? claim.State : Declared.None;
+
     public static int Close(Args args)
     {
         args.RejectUnknown("finished", "yes", "force", "dry-run", "keep-terminal");
@@ -752,6 +759,7 @@ internal static partial class Commands
             var scanner = RequireScanner();
             var infos = scanner.Scan(new ScanOptions { All = true, Top = int.MaxValue })
                 .ToDictionary(i => i.SessionId, StringComparer.OrdinalIgnoreCase);
+            var claims = new DeclarationStore();
 
             foreach (var session in live.Values.SelectMany(v => v))
             {
@@ -769,7 +777,8 @@ internal static partial class Commands
                 }
 
                 var verdict = ClosePolicy.Judge(
-                    session, info?.Status, store.Get(session.SessionId), DateTime.Now, scanned: true);
+                    session, info?.Status, store.Get(session.SessionId), DateTime.Now, scanned: true,
+                    declared: StandingClaim(claims.Get(session.SessionId), info));
                 if (verdict.CanSweep) targets.Add((session, name));
                 else skipped.Add(Skip(session.SessionId, name, verdict.Reason));
             }

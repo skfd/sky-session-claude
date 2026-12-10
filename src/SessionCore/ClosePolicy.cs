@@ -32,10 +32,16 @@ public static class ClosePolicy
     /// <c>scanned: true</c> the files were all read and this session is in none of them —
     /// which can only mean it has never been prompted, and that is the emptiest thing a
     /// terminal can be holding.
+    ///
+    /// <paramref name="declared"/> is the session's own standing claim — the caller passes
+    /// <see cref="Declared.None"/> for one that has expired. A session that said it is
+    /// <see cref="Declared.Blocked"/> or <see cref="Declared.Runnable"/> has told you work
+    /// follows, whatever its last turn reads like: an agent that ends on "over to you" writes a
+    /// perfectly <c>complete</c> turn. Your own mark still outranks it.
     /// </summary>
     public static SweepVerdict Judge(
         LiveSession live, SessionStatus? tail, Disposition disposition, DateTime now,
-        bool scanned = false)
+        bool scanned = false, Declared declared = Declared.None)
     {
         // Everything a restart refuses outright, a close refuses too, and for the same reason.
         var quiet = RestartPolicy.Judge(live, tail, now);
@@ -50,6 +56,10 @@ public static class ClosePolicy
         // The process is quiet. All that is left is whether the work is over.
         if (disposition is Disposition.Done or Disposition.Abandoned)
             return new(SweepSafety.Safe, $"marked {Mark(disposition)}, and idle");
+
+        if (declared is Declared.Blocked or Declared.Runnable)
+            return new(SweepSafety.Ask,
+                $"it declared itself {(declared == Declared.Blocked ? "blocked" : "runnable")} — work follows, so the open terminal is the reminder");
 
         if (tail is SessionStatus.Complete) return new(SweepSafety.Safe, "finished and idle");
 

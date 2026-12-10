@@ -44,8 +44,28 @@ public sealed record TerminalTab(string Folder, string? Title, string Command);
 /// </summary>
 public static class TerminalLauncher
 {
-    /// <summary>Markers a session exports to its children, which a new session must not see.</summary>
-    private static readonly string[] Inherited = ["CLAUDE_CODE_CHILD_SESSION", "CLAUDE_CODE_SESSION_ID"];
+    /// <summary>
+    /// Markers a session exports to its children, which a new session must not see.
+    ///
+    /// The first two make it a nested child that skips its transcript. The rest were found on
+    /// 2026-12-10 in the environment of a phone conversation: <c>CLAUDE_CODE_ENTRYPOINT</c> is
+    /// how eighteen terminals launched from such conversations registered as <c>sdk-cli</c>
+    /// and fell out of every sweep; the messaging pair would hand the new session another's
+    /// pipe and its token; the bridge and attendance ones describe a hosted conversation, not
+    /// a terminal someone sits at. The <c>CLAUDE_CODE_*</c> variables settings.json sets are
+    /// not here — every session applies those for itself.
+    /// </summary>
+    private static readonly string[] Inherited =
+    [
+        "CLAUDE_CODE_CHILD_SESSION", "CLAUDE_CODE_SESSION_ID",
+        "CLAUDE_CODE_ENTRYPOINT", "CLAUDECODE", "CLAUDE_PID",
+        "CLAUDE_CODE_MESSAGING_SOCKET", "CLAUDE_CODE_MESSAGING_TOKEN",
+        "CLAUDE_CODE_CHILD_NOTES_DIR", "CLAUDE_CODE_SESSION_ATTENDED",
+        "CLAUDE_CODE_ENVIRONMENT_KIND", "CLAUDE_CODE_WORKER_EPOCH",
+        "CLAUDE_CODE_BRIDGE_MCP_CARRIER", "CLAUDE_CODE_BRIDGE_OWNER_ACCOUNT_UUID",
+        "CLAUDE_CODE_BRIDGE_OWNER_ORG_UUID", "CLAUDE_REMOTE_CONTROL_SESSION_NAME_PREFIX",
+        "CLAUDE_CODE_STARTER_READS_FOLDER_SETTINGS",
+    ];
 
     /// <summary>
     /// The Windows Terminal window standby's hosts share. A name rather than a handle, because

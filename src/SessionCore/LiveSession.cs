@@ -58,6 +58,24 @@ public sealed record LiveSession
     public string Kind { get; init; } = "";
     public string Entrypoint { get; init; } = "";
 
+    /// <summary>
+    /// Set by <see cref="LiveSessions.Scan"/> when an <c>sdk-cli</c> entry is in fact a
+    /// terminal session: its direct parent is a PowerShell, and its command line carries none
+    /// of the <c>--print</c>/<c>--sdk-url</c> a hosted conversation is started with.
+    ///
+    /// The entrypoint is not the CLI's own judgement of where it runs. It comes from
+    /// <c>CLAUDE_CODE_ENTRYPOINT</c>, which a session exports to everything it starts — so a
+    /// terminal launched from a phone conversation (itself <c>sdk-cli</c>, under a
+    /// <c>claude rc</c> host) inherited the word and registered as <c>sdk-cli</c> too. On
+    /// 2026-12-10 eighteen ordinary Windows Terminal tabs read that way, and the end-of-day
+    /// sweep passed every one of them by. The conversations a host spawns have the host's
+    /// <c>claude.exe</c> as their parent, so they never pass this test.
+    ///
+    /// False unless proven: a process tree that could not be read leaves it false, and the
+    /// session stays out of every sweep exactly as before.
+    /// </summary>
+    public bool ShellParented { get; init; }
+
     /// <summary>True when Remote Control is connected for this session.</summary>
     public bool RemoteControl => !string.IsNullOrEmpty(BridgeSessionId);
 
@@ -69,10 +87,13 @@ public sealed record LiveSession
     /// restarting or closing it. The desktop app and the SDK publish registry entries like
     /// anything else and there is no console behind either, so a sweep over everything live
     /// passes them by rather than listing each one as a session it declined to touch.
+    /// An <c>sdk-cli</c> entry counts only when <see cref="ShellParented"/> proves it is a
+    /// terminal that merely inherited the word.
     /// </summary>
     public bool InTerminal =>
         string.Equals(Kind, "interactive", StringComparison.OrdinalIgnoreCase) &&
-        string.Equals(Entrypoint, "cli", StringComparison.OrdinalIgnoreCase);
+        (string.Equals(Entrypoint, "cli", StringComparison.OrdinalIgnoreCase) ||
+         (string.Equals(Entrypoint, "sdk-cli", StringComparison.OrdinalIgnoreCase) && ShellParented));
 }
 
 /// <summary>Reads the live-session registry directory into <see cref="LiveSession"/> records.</summary>

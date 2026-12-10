@@ -27,12 +27,27 @@ public static class LiveSessions
     public static Dictionary<string, List<LiveSession>> Scan()
     {
         var map = new Dictionary<string, List<LiveSession>>(StringComparer.OrdinalIgnoreCase);
+        Dictionary<int, int>? parents = null;
+        Dictionary<int, string>? names = null;
 
-        foreach (var session in LiveSessionRegistry.Read(LiveSessionRegistry.DefaultDir()))
+        foreach (var entry in LiveSessionRegistry.Read(LiveSessionRegistry.DefaultDir()))
         {
             // Only interactive terminals have a console we can drive or a window to focus.
-            if (!string.Equals(session.Kind, "interactive", StringComparison.OrdinalIgnoreCase)) continue;
-            if (!IsLiveClaude(session.Pid)) continue;   // skip stale registry files
+            if (!string.Equals(entry.Kind, "interactive", StringComparison.OrdinalIgnoreCase)) continue;
+            if (!IsLiveClaude(entry.Pid)) continue;   // skip stale registry files
+
+            var session = entry;
+            if (string.Equals(entry.Entrypoint, "sdk-cli", StringComparison.OrdinalIgnoreCase))
+            {
+                // One snapshot for the whole scan, and only when an sdk-cli entry needs it.
+                if (parents is null)
+                {
+                    var (p, children) = ProcessTree.Snapshot();
+                    parents = p;
+                    names = ProcessTree.NamesOf(children);
+                }
+                session = entry with { ShellParented = IsShellParented(entry.Pid, parents, names!) };
+            }
 
             if (!map.TryGetValue(session.SessionId, out var running))
                 map[session.SessionId] = running = new List<LiveSession>();
@@ -78,6 +93,28 @@ public static class LiveSessions
         }
         return null;
     }
+
+    /// <summary>
+    /// Whether an <c>sdk-cli</c> entry is a terminal session after all — see
+    /// <see cref="LiveSession.ShellParented"/>. Both halves must be positively seen: the
+    /// direct parent is a PowerShell (a host's conversation has the host's <c>claude.exe</c>
+    /// there), and the command line was read and is not a hosted one. Anything unreadable
+    /// answers false.
+    /// </summary>
+    internal static bool IsShellParented(
+        int pid, IReadOnlyDictionary<int, int> parents, IReadOnlyDictionary<int, string> names) =>
+        parents.TryGetValue(pid, out int parent) && parent != 0
+        && names.TryGetValue(parent, out var parentName) && IsPowerShell(parentName)
+        && ProcessCommandLine.Of(pid) is { Length: > 0 } commandLine
+        && IsTerminalCommandLine(commandLine);
+
+    /// <summary>
+    /// A command line a person's terminal could have typed: not the <c>--print --sdk-url</c>
+    /// pair a <c>claude rc</c> host starts each phone conversation with.
+    /// </summary>
+    public static bool IsTerminalCommandLine(string commandLine) =>
+        !commandLine.Contains("--sdk-url", StringComparison.OrdinalIgnoreCase)
+        && !System.Text.RegularExpressions.Regex.IsMatch(commandLine, @"(^|\s)(--print|-p)(\s|$)");
 
     // The launcher and its node runtime sit between the session and its shell.
     private static bool IsClaudeLayer(string name) =>

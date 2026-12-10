@@ -54,7 +54,9 @@ public static class RestartPolicy
         if (!string.Equals(live.Kind, "interactive", StringComparison.OrdinalIgnoreCase))
             return new(SweepSafety.Unsafe, "not an interactive session");
 
-        if (!string.Equals(live.Entrypoint, "cli", StringComparison.OrdinalIgnoreCase))
+        // Kind is settled above, so this is the entrypoint test — with the one exception
+        // LiveSession.ShellParented proves: an sdk-cli word inherited by a real terminal.
+        if (!live.InTerminal)
             return new(SweepSafety.Unsafe, $"runs under {Host(live.Entrypoint)}, not a terminal we can drive");
 
         // --- is something in flight? -----------------------------------------

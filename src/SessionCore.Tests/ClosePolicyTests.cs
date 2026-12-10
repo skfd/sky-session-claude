@@ -18,8 +18,10 @@ public class ClosePolicyTests
         string entrypoint = "cli",
         string kind = "interactive",
         TimeSpan? idleFor = null,
-        string? bridge = null) => new()
+        string? bridge = null,
+        bool shellParented = false) => new()
         {
+            ShellParented = shellParented,
             Pid = 4242,
             SessionId = "b9e83ad3-8742-4f86-b5e3-40e844f24da1",
             Cwd = @"C:\Users\kk\Code\demo",
@@ -191,6 +193,66 @@ public class ClosePolicyTests
         var verdict = Judge(SessionStatus.Complete, Disposition.Done, rc, scanned: true);
         Assert.Equal(SweepSafety.Unsafe, verdict.Safety);
         Assert.Contains("not a terminal we can drive", verdict.Reason);
+    }
+
+    /// <summary>
+    /// A terminal launched from a phone conversation inherits <c>CLAUDE_CODE_ENTRYPOINT</c>
+    /// and registers as <c>sdk-cli</c>. Once the scan has seen a PowerShell as its parent and
+    /// a non-hosted command line, it is a terminal like any other — eighteen of them were
+    /// left open by the sweep on 2026-12-10 for want of this.
+    /// </summary>
+    [Fact]
+    public void InheritedSdkCliWord_InATerminal_IsSweptLikeAnyOther()
+    {
+        var tab = Live(entrypoint: "sdk-cli", shellParented: true);
+        Assert.True(tab.InTerminal);
+        Assert.Equal(SweepSafety.Safe, Judge(SessionStatus.Complete, live: tab, scanned: true).Safety);
+    }
+
+    /// <summary>The same flag never lifts a desktop-app session: only sdk-cli can be inherited.</summary>
+    [Fact]
+    public void ShellParented_DoesNotLiftTheDesktopApp()
+    {
+        var desktop = Live(entrypoint: "claude-desktop", shellParented: true);
+        Assert.False(desktop.InTerminal);
+        Assert.Equal(SweepSafety.Unsafe, Judge(SessionStatus.Complete, Disposition.Done, desktop).Safety);
+    }
+
+    // --- what the session said about itself ---------------------------------
+
+    /// <summary>
+    /// "Blocked" and "runnable" are a session's own word that work follows. A turn ending on
+    /// "over to you" reads <c>complete</c>, so without this the sweep took three such
+    /// terminals on 2026-12-10's plan.
+    /// </summary>
+    [Theory]
+    [InlineData(Declared.Blocked)]
+    [InlineData(Declared.Runnable)]
+    public void DeclaredWorkFollows_IsOfferedNotSwept(Declared declared)
+    {
+        var verdict = ClosePolicy.Judge(Live(), SessionStatus.Complete, Disposition.None, Now,
+            scanned: true, declared: declared);
+        Assert.Equal(SweepSafety.Ask, verdict.Safety);
+        Assert.Contains("declared itself", verdict.Reason);
+    }
+
+    /// <summary>Over is over: the claims that say so leave a finished session sweepable.</summary>
+    [Theory]
+    [InlineData(Declared.NeedsRead)]
+    [InlineData(Declared.Exhausted)]
+    [InlineData(Declared.None)]
+    public void DeclaredOver_StaysSweepable(Declared declared)
+    {
+        Assert.Equal(SweepSafety.Safe,
+            ClosePolicy.Judge(Live(), SessionStatus.Complete, Disposition.None, Now, true, declared).Safety);
+    }
+
+    /// <summary>Your mark outranks the agent's claim, as it outranks the classifier.</summary>
+    [Fact]
+    public void YourMark_OutranksABlockedClaim()
+    {
+        Assert.Equal(SweepSafety.Safe,
+            ClosePolicy.Judge(Live(), SessionStatus.Complete, Disposition.Done, Now, true, Declared.Blocked).Safety);
     }
 
     [Fact]
