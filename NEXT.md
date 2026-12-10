@@ -3,6 +3,16 @@
 What is queued for this repo, one item per heading. A session picking up work
 starts here; a session finishing one removes it or rewrites it as what is left.
 
+## Rename still skips terminals that inherited sdk-cli (2026-12-10)
+
+v1.18.2 taught restart and close to reach `sdk-cli` entries that are really terminals
+(`LiveSession.ShellParented`), and the launcher no longer passes the entrypoint on. Rename was
+left alone: `MainViewModel.Renameable` and `SessionRenamer` still test `Entrypoint == "cli"`,
+so the background naming pass skips those tabs. Most of them closed in tonight's sweep. A tab
+already open keeps the word across a restart (its shell still holds the variable), so the
+case lasts until those shells go. Fix: test `InTerminal` there too, once a rename has been
+seen to work on one.
+
 ## Sweeps archive their hosts' empty rows: what is left to see (2026-12-07)
 
 Shipped in v1.18.1, installed and running since 19:12 on 2026-12-05. The user chose
