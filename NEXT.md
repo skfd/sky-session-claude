@@ -96,11 +96,11 @@ hosts came back on their old environments. What happened to the conversations:
 - **Hosted, reconnected:** guelph-parks-layer's by itself at 18:31 (its pointer
   named that conversation). night-advisors' came back at 19:04, most likely
   because it was opened in the app.
-- **Hosted, still crossed out:** "Widgets: what's next — sc-open-quests"
-  (`session_01Bzh5h8hD5P6qdyuwwcBwVQ`). Its host had served its environment
-  since 18:31, yet the server logged `computer_unreachable` at 18:41:55, and it
-  was still disconnected at 19:08. Unexplained. Next: open it once and
-  read `get_session` again; if it stays down, it is a host-side bug.
+- **Hosted, reconnected late:** "Widgets: what's next — sc-open-quests" came
+  back at 22:50 under the host that had been up since 18:31, most likely when it
+  was opened. So a hosted conversation stays crossed out until then, and that is
+  not a fault. Unexplained: the server logged `computer_unreachable` for it at
+  18:41:55, ten minutes after that host started.
 - **Terminals with Remote Control: all four stayed dead**, because nothing
   reopens them. `SessionCli resume` put each back on its own conversation, with
   the server reading `connected` and no duplicate rows. A question that was open
