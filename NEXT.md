@@ -33,21 +33,14 @@ Still to see:
 - **Archiving works end to end.** The keeper put back comentality.com in a new tab at
   21:08 on 2026-12-05 and archived its row, comentality-com-abstract-bonbon, at 21:09.
   The queue emptied after that.
-- **Untested: a host coming back on a pointer whose row is archived.** Every
-  pointer names an archived row now, and once this ships every pointer always will.
-  This is not tested; the user chose to build without the test. Settle is safe
-  either way: an archived row is left as it is, and an unarchived one is archived
-  again. The open question is whether the CLI still starts in that case. To
-  answer it, restart one standby host (`restart --host`) and check that it comes up.
-  Also check whether its pointer's environmentId stays the same. Today's ids are in
-  `%TEMP%\pointer-envs-2026-12-05.txt`.
-- **Environments were not reused this morning.** That breaks the premise of the 11-27
-  item below. address-importer-friend's 00:31 and 05:48 hosts registered different
-  environments (env_01Km… and env_01Rew…), and so did night-advisors' 22:55 and 05:52
-  hosts (env_01Dw… and env_01KB…). Possible causes: the pointer was older than the
-  CLI's lifetime, or the server dropped an environment whose host died without
-  signing off. If reuse does not survive a host dying, pre-creation buys less than
-  thought, and `--no-create-session-in-dir` deserves another look.
+- **A host does come back on a pointer whose row is archived.** Seen at the
+  2026-12-15 reboot: nine of the ten hosts standby opened at 18:31 had a pointer
+  naming an archived row. All ten came up on the environment they had before, and
+  no new empty rows appeared.
+- **Environments were not reused on the morning of 12-05**, though they were on
+  12-15. address-importer-friend's 00:31 and 05:48 hosts registered different
+  environments (env_01Km… and env_01Rew…), and so did night-advisors' 22:55 and
+  05:52 hosts (env_01Dw… and env_01KB…). Why that morning differed is unknown.
 - **Why the rounds kept dying is unknown.** The network had been back for a while,
   and a ~4-minute "already served" hold does not explain a death 17 minutes later.
   Standby's hosts write no log. The only other day with the same loop is 2026-11-27
@@ -94,14 +87,29 @@ guelph-bike-parking that evening (debug logs, `--debug-file`):
 Built (dev, 2026-11-27): `ClaudeLaunch.Host` no longer passes
 `--no-create-session-in-dir`, and `restart --host/--stale` drops either form
 from standby's hosts, so each folder keeps one environment and standby's hosts
-come back on it at login. Still to see on the next reboot: whether the sidebar
-un-crosses by itself, and whether the pre-created session comes back as an
-empty row (a 48-minute-old pointer reused its session instead of making one;
-the CLI's `BRIDGE_POINTER_TTL_MS` decides, value not read out). Stop hosts
-with the exit gesture, not a kill: a killed host holds its folder ~4 minutes.
+come back on it at login. Stop hosts with the exit gesture, not a kill: a
+killed host holds its folder ~4 minutes.
 
-Not built: terminal sessions with Remote Control. The keeper could snapshot
-which were live and login resume them (`resume` reattaches them, proven).
+**Reboot of 2026-12-15 (Windows Update, 18:29): the host half works.** All ten
+hosts came back on their old environments. What happened to the conversations:
+
+- **Hosted, reconnected:** guelph-parks-layer's by itself at 18:31 (its pointer
+  named that conversation). night-advisors' came back at 19:04, most likely
+  because it was opened in the app.
+- **Hosted, still crossed out:** "Widgets: what's next — sc-open-quests"
+  (`session_01Bzh5h8hD5P6qdyuwwcBwVQ`). Its host had served its environment
+  since 18:31, yet the server logged `computer_unreachable` at 18:41:55, and it
+  was still disconnected at 19:08. Unexplained. Next: open it once and
+  read `get_session` again; if it stays down, it is a host-side bug.
+- **Terminals with Remote Control: all four stayed dead**, because nothing
+  reopens them. `SessionCli resume` put each back on its own conversation, with
+  the server reading `connected` and no duplicate rows. A question that was open
+  on screen does not survive: it comes back as "Interrupted · no answer saved".
+
+Not built: reopening those terminals at login. `sessions.json` (the 05:45 dump)
+happened to name exactly the four, but it is up to a day old. The keeper could
+snapshot the live `cli` sessions that have Remote Control, and login standby
+could resume them. Open: which ones qualify, and whether it asks first.
 Fallback for anything orphaned: resume as a fresh entry (the title survives
 since 748be71).
 
