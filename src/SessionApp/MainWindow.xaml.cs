@@ -135,6 +135,9 @@ public partial class MainWindow : Window
         {
             await Task.Delay(SignInGrace);
             await StandbyUnattendedAsync();
+
+            // Before the keeper starts: its first look replaces the list this works from.
+            if (KeepStandby) await _vm.ReopenTerminalsAsync();
         }
 
         StartKeeper();

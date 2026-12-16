@@ -818,6 +818,10 @@ public partial class MainViewModel : ObservableObject
         IsPlanningStandby = true;
         try
         {
+            // Behind the gate on purpose: a restart sweep takes sessions down for a moment,
+            // and those are not closed.
+            await Task.Run(() => OpenTerminals.Observe(LiveSessions.All(), SignIn.TimeUtc()));
+
             // Before the early return below, which is the usual case: retirement is about the
             // hosts that are up, and those are exactly what "nothing missing" leaves alone.
             if (Keeper.RetireDue(DateTime.Now))
@@ -852,6 +856,48 @@ public partial class MainViewModel : ObservableObject
         finally
         {
             IsPlanningStandby = false;
+        }
+    }
+
+    /// <summary>
+    /// Reopen the Remote Control terminals the last sign-in left unfinished (see
+    /// <see cref="OpenTerminals"/>). Once, on a <c>--standby</c> start, and before the keeper's
+    /// first look, which replaces the snapshot this reads.
+    /// </summary>
+    public async Task ReopenTerminalsAsync()
+    {
+        try
+        {
+            var plan = await Task.Run(() =>
+            {
+                var last = OpenTerminals.Read();
+                var signedIn = SignIn.TimeUtc();
+                if (last is null || last.SignedInUtc == signedIn) return ReopenPlan.Nothing;
+
+                // Its own copy: reloading the window's here would swallow the change the live
+                // tick redraws the cards from.
+                var stores = new SharedStores();
+                var made = OpenTerminals.Plan(
+                    last,
+                    signedIn,
+                    _scanner.Scan(new ScanOptions { All = true, Top = int.MaxValue }),
+                    stores,
+                    id => SessionReviver.Holders(id).Count > 0);
+                OpenTerminals.Reopen(made, stores.Names);
+                return made;
+            });
+
+            foreach (var skip in plan.Skipped)
+                StandbyLog.Write($"sign-in: left {skip.Name} closed — {skip.Reason}");
+            if (plan.Open.Count == 0) return;
+
+            var titles = string.Join(", ", plan.Open.Select(s => s.Title ?? s.SessionId));
+            StandbyLog.Write($"sign-in: reopened {titles}");
+            StatusLine = $"Reopened {plan.Open.Count} terminal(s) that were open before the restart: {titles}.";
+        }
+        catch (Exception ex)
+        {
+            StandbyLog.Write($"sign-in: could not reopen terminals — {ex.GetType().Name}: {ex.Message}");
         }
     }
 

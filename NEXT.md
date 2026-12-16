@@ -106,10 +106,19 @@ hosts came back on their old environments. What happened to the conversations:
   the server reading `connected` and no duplicate rows. A question that was open
   on screen does not survive: it comes back as "Interrupted · no answer saved".
 
-Not built: reopening those terminals at login. `sessions.json` (the 05:45 dump)
-happened to name exactly the four, but it is up to a day old. The keeper could
-snapshot the live `cli` sessions that have Remote Control, and login standby
-could resume them. Open: which ones qualify, and whether it asks first.
+Built 2026-12-15 (dev, `OpenTerminals`): the keeper writes the open Remote
+Control terminals to `open-terminals.json` each minute, and a `--standby` start
+in a new sign-in reopens the unfinished ones (the user's choice, over all of
+them or asking first). A standing `blocked` or `runnable` claim outranks a
+`complete` ending; without that, "iPhone dark mode" would have stayed closed.
+Rules in [STANDBY.md](docs/STANDBY.md#starting-with-windows).
+- Checked on real data with a pretend restart: tonight's four came back, and
+  nothing did within the same sign-in. **Not yet seen across a real reboot.**
+- The installed Sky (v1.18.2) does not have it. It starts protecting after the
+  next release, once that Sky has run for a minute.
+- After the first reboot on that release, read the `sign-in:` lines in
+  standby.log and check each conversation is connected, with no second row.
+
 Fallback for anything orphaned: resume as a fresh entry (the title survives
 since 748be71).
 
