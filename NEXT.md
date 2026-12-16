@@ -106,18 +106,20 @@ hosts came back on their old environments. What happened to the conversations:
   the server reading `connected` and no duplicate rows. A question that was open
   on screen does not survive: it comes back as "Interrupted · no answer saved".
 
-Built 2026-12-15 (dev, `OpenTerminals`): the keeper writes the open Remote
+Built 2026-12-15 (v1.18.3, `OpenTerminals`): the keeper writes the open Remote
 Control terminals to `open-terminals.json` each minute, and a `--standby` start
 in a new sign-in reopens the unfinished ones (the user's choice, over all of
 them or asking first). A standing `blocked` or `runnable` claim outranks a
 `complete` ending; without that, "iPhone dark mode" would have stayed closed.
 Rules in [STANDBY.md](docs/STANDBY.md#starting-with-windows).
-- Checked on real data with a pretend restart: tonight's four came back, and
-  nothing did within the same sign-in. **Not yet seen across a real reboot.**
-- The installed Sky (v1.18.2) does not have it. It starts protecting after the
-  next release, once that Sky has run for a minute.
-- After the first reboot on that release, read the `sign-in:` lines in
-  standby.log and check each conversation is connected, with no second row.
+- Tested on the installed build with a faked restart (a snapshot dated to an
+  earlier sign-in, one of the four terminals closed): it reopened that one on its
+  own conversation, connected, with no second row, and left the three open ones
+  and a finished one alone.
+- **Not yet seen across a real reboot.** After the next one, read the `sign-in:`
+  lines in standby.log and check each conversation is connected.
+- A terminal closed cleanly has its row archived by the CLI, and resuming it
+  un-archives it. A restart leaves the row in place, crossed out.
 
 Fallback for anything orphaned: resume as a fresh entry (the title survives
 since 748be71).

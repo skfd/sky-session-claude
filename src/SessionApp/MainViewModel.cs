@@ -888,7 +888,7 @@ public partial class MainViewModel : ObservableObject
             });
 
             foreach (var skip in plan.Skipped)
-                StandbyLog.Write($"sign-in: left {skip.Name} closed — {skip.Reason}");
+                StandbyLog.Write($"sign-in: did not reopen {skip.Name} — {skip.Reason}");
             if (plan.Open.Count == 0) return;
 
             var titles = string.Join(", ", plan.Open.Select(s => s.Title ?? s.SessionId));
