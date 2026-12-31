@@ -105,6 +105,7 @@ SessionCli restart <id>...            # restart in the terminal it already sits 
 SessionCli restart --stale            # prints the plan; add --yes to actually do it
 SessionCli close <id>...              # quit it, and close the terminal it sat in
 SessionCli close --finished           # end of day; prints the plan, add --yes to do it
+SessionCli close --dismissed          # terminals archived from the phone; plan, then --yes
 SessionCli resume <id>                # open a terminal and resume
 SessionCli new --in <path> --trust    # start one, taking its trust prompt for you
 SessionCli new --in <path> --prompt "<brief>" --window <w>   # one already working, as a tab
@@ -138,6 +139,12 @@ limit, a question they never answered — comes back reported with its reason an
 running. Their own mark outranks the classifier, since `done` and `abandoned` both mean they
 are not going back; it never outranks the process, so a busy session stays put whatever it
 is marked. Like `restart --stale`, it does nothing until `--yes`.
+
+`close --dismissed` sweeps the terminals whose conversation the user archived from the
+phone: the row is gone there, but the process is still running here and the desktop app
+still lists it. Sky's keeper closes these by itself after thirty quiet minutes, so reach for
+the verb when the user asks why an archived session is still showing, or when Sky is not
+running. It reports the ones it is holding with the reason, and does nothing until `--yes`.
 
 `close <id>` is the user pointing, so it proceeds on anything the sweep would merely have
 asked about — an unfinished session closes when they name it. It resolves ids against the

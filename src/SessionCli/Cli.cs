@@ -26,7 +26,7 @@ internal sealed class Args
     {
         "newest-per-project", "unfinished", "live", "stale", "hosts", "projects",
         "tip", "resume", "yes", "force", "dry-run", "self", "ask",
-        "finished", "keep-terminal", "remote-control", "rc", "done",
+        "finished", "dismissed", "keep-terminal", "remote-control", "rc", "done",
     };
 
     private readonly Dictionary<string, string?> _flags = new(StringComparer.OrdinalIgnoreCase);
@@ -213,6 +213,7 @@ internal static class Cli
           SessionCli restart --host <project>    restart one Remote Control host, by folder or name
           SessionCli close <id>...               quit it, and close its terminal
           SessionCli close --finished            end of day: close every session that is over
+          SessionCli close --dismissed           close the terminals archived from the phone
           SessionCli resume <id>                 open a terminal and resume it
           SessionCli resume <id> --force         end whatever holds it, then resume
           SessionCli new [--in <path>]           open a terminal on a brand-new session

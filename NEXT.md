@@ -3,6 +3,32 @@
 What is queued for this repo, one item per heading. A session picking up work
 starts here; a session finishing one removes it or rewrites it as what is left.
 
+## Terminals archived from the phone are closed: what is left to see (2026-12-30)
+
+Built 2026-12-30 (`DismissedTerminals`), not released: the installed Sky is still v1.18.3,
+so its keeper does not do this yet. The user's report was "sessions archived from phone
+still displayed in claude code desktop". The two they named were terminal sessions
+night-advisors had opened in morning-briefs. Their rows were archived, their links cut,
+their processes still running. The user chose: close such terminals automatically.
+Rules in [STANDBY.md](docs/STANDBY.md#terminals-archived-from-the-phone).
+
+- The signal is the CLI's own transcript record (code 4090), not the server. The server
+  also archives a finished desktop scheduled run's row by itself, an hour after it ends.
+- **An archived row stays archived.** Three sessions archived on 12-16 and 12-18 and
+  resumed in terminals on 12-21 got the record again 3, 13 and 28 seconds after their
+  first reply. That is why the keeper waits thirty minutes. Not tested directly: resume
+  an archived session, prompt once, and watch for the record at the end of the turn.
+- **Not yet seen from the keeper.** After the release, archive a terminal session on the
+  phone and read `standby.log` for `keeper: closed "…"` about half an hour later.
+- Six more terminals were in this state on 2026-12-30 (`close --dismissed` lists them).
+  Whether to close them was put to the user.
+- Not done, and not asked for: ticking the session off (a done mark) when its row is
+  archived. A closed one that ended unfinished still shows under `--unfinished`.
+- Out of reach: sessions started in the desktop app keep their own archive flag
+  (`isArchived` in `%APPDATA%\Claude\claude-code-sessions`), and the app does not read the
+  server's. Four were open there with archived rows. Its own setting "Archive inactive
+  sessions" (Never, on 2026-12-30) is the nearest thing to a fix.
+
 ## Rename still skips terminals that inherited sdk-cli (2026-12-10)
 
 v1.18.2 taught restart and close to reach `sdk-cli` entries that are really terminals

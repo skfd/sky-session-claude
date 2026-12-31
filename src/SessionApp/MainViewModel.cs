@@ -822,6 +822,10 @@ public partial class MainViewModel : ObservableObject
             // and those are not closed.
             await Task.Run(() => OpenTerminals.Observe(LiveSessions.All(), SignIn.TimeUtc()));
 
+            // Before the early return below too: a terminal archived from the phone is closed
+            // whether or not any host is missing.
+            await CloseDismissedTerminalsAsync();
+
             // Before the early return below, which is the usual case: retirement is about the
             // hosts that are up, and those are exactly what "nothing missing" leaves alone.
             if (Keeper.RetireDue(DateTime.Now))
@@ -899,6 +903,39 @@ public partial class MainViewModel : ObservableObject
         {
             StandbyLog.Write($"sign-in: could not reopen terminals — {ex.GetType().Name}: {ex.Message}");
         }
+    }
+
+    /// <summary>
+    /// The terminals a close was tried on and that would not go, by pid. Each is said once and
+    /// left alone after that, where it would otherwise be tried and logged every minute.
+    /// </summary>
+    private readonly HashSet<int> _dismissedLeft = [];
+
+    /// <summary>
+    /// Close the terminals whose conversation was archived from the phone (see
+    /// <see cref="DismissedTerminals"/>), one at a time and each looked at again just before it
+    /// goes. Runs under the keeper's own gate, so never alongside a restart or a sweep.
+    /// </summary>
+    private async Task CloseDismissedTerminalsAsync()
+    {
+        var found = await Task.Run(() => DismissedTerminals.Look(LiveSessions.All(), DateTime.Now));
+        var closed = false;
+
+        foreach (var first in found.Where(f => f.Verdict.CanSweep && !_dismissedLeft.Contains(f.Live.Pid)))
+        {
+            if (await Task.Run(() => DismissedTerminals.Again(first, DateTime.Now)) is not { Verdict.CanSweep: true } still)
+                continue;
+
+            var result = await SessionCloser.CloseAsync(still.Live);
+            if (result.Ok) closed = true;
+            else _dismissedLeft.Add(still.Live.Pid);
+
+            StandbyLog.Write(result.Ok
+                ? $"keeper: closed \"{still.Name}\" (pid {still.Live.Pid}) — {still.Verdict.Reason}; {result.Message}"
+                : $"keeper: did not close \"{still.Name}\" (pid {still.Live.Pid}), {still.Verdict.Reason} — {result.Message}");
+        }
+
+        if (closed) await RefreshLiveAsync();
     }
 
     /// <summary>The phone's rows on the server, for archiving a sweep's empty ones.</summary>

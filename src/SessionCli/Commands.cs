@@ -730,7 +730,8 @@ internal static partial class Commands
     /// <c>close &lt;id&gt;</c> is you pointing at a session, so it proceeds on anything the
     /// policy merely wants to ask about. <c>close --finished</c> drives terminals nobody is
     /// looking at, so it takes only what <see cref="ClosePolicy"/> can prove is over, states
-    /// its plan, and waits to be told twice.
+    /// its plan, and waits to be told twice. <c>close --dismissed</c> is the same kind of
+    /// sweep over the terminals archived from the phone (<see cref="DismissedTerminals"/>).
     /// </summary>
     /// <summary>
     /// The session's own claim, if it still stands — a claim made before the operator's last
@@ -741,17 +742,39 @@ internal static partial class Commands
 
     public static int Close(Args args)
     {
-        args.RejectUnknown("finished", "yes", "force", "dry-run", "keep-terminal");
+        args.RejectUnknown("finished", "dismissed", "yes", "force", "dry-run", "keep-terminal");
 
         var live = LiveSessions.Scan();
         var store = new DispositionStore();
         bool dry = args.Has("dry-run");
         bool keepTerminal = args.Has("keep-terminal");
+        bool sweep = args.Has("finished") || args.Has("dismissed");
 
         var targets = new List<(LiveSession Live, string Name)>();
         var skipped = new List<ActionItem>();
 
-        if (args.Has("finished"))
+        if (args.Has("finished") && args.Has("dismissed"))
+            throw new UsageException("'close' takes --finished or --dismissed, not both.");
+
+        if (args.Has("dismissed"))
+        {
+            if (args.Positional.Count > 0)
+                throw new UsageException("'close --dismissed' takes no session ids.");
+
+            // What Sky's keeper does every minute, by hand: the terminals whose conversation
+            // was archived from the phone. Only those are named. A terminal nobody dismissed
+            // is not something this left behind.
+            foreach (var found in DismissedTerminals.Look(live.Values.SelectMany(v => v), DateTime.Now))
+            {
+                if (IsSelf(found.Live.SessionId) && !args.Has("force"))
+                    skipped.Add(Skip(found.Live.SessionId, found.Name, "it is the session this command is running in"));
+                else if (found.Verdict.CanSweep) targets.Add((found.Live, found.Name));
+                else skipped.Add(Skip(found.Live.SessionId, found.Name, $"archived from the phone, but {found.Verdict.Reason}"));
+            }
+
+            if (!args.Has("yes")) dry = true;
+        }
+        else if (args.Has("finished"))
         {
             if (args.Positional.Count > 0)
                 throw new UsageException("'close --finished' takes no session ids.");
@@ -788,7 +811,7 @@ internal static partial class Commands
         else
         {
             if (args.Positional.Count == 0)
-                throw new UsageException("'close' needs a session id, or --finished.");
+                throw new UsageException("'close' needs a session id, --finished or --dismissed.");
 
             var scanner = RequireScanner();
             foreach (var id in args.Positional)
@@ -866,15 +889,15 @@ internal static partial class Commands
         var message = dry
             ? $"Would close {targets.Count} session(s)"
                 + (skipped.Count > 0 ? $"; leaving {skipped.Count}" : "")
-                + (args.Has("finished") && !args.Has("yes") ? ". Re-run with --yes to do it." : ".")
+                + (sweep && !args.Has("yes") ? ". Re-run with --yes to do it." : ".")
             : $"Closed {done} of {targets.Count}"
                 + (skipped.Count > 0 ? $"; left {skipped.Count}" : "") + ".";
 
         // A sweep that leaves some behind is doing its job; a session you named and did not
         // get is a failure the caller should see in the exit code.
         bool ok = dry
-            || (args.Has("finished") ? done == targets.Count
-                                     : done == targets.Count && skipped.Count == 0);
+            || (sweep ? done == targets.Count
+                      : done == targets.Count && skipped.Count == 0);
 
         return Cli.EmitResult(new ActionResult
         {
