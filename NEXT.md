@@ -5,8 +5,7 @@ starts here; a session finishing one removes it or rewrites it as what is left.
 
 ## Terminals archived from the phone are closed: what is left to see (2026-12-30)
 
-Built 2026-12-30 (`DismissedTerminals`), not released: the installed Sky is still v1.18.3,
-so its keeper does not do this yet. The user's report was "sessions archived from phone
+Built and shipped 2026-12-30 in v1.18.4 (`DismissedTerminals`). The user's report was "sessions archived from phone
 still displayed in claude code desktop". The two they named were terminal sessions
 night-advisors had opened in morning-briefs. Their rows were archived, their links cut,
 their processes still running. The user chose: close such terminals automatically.
@@ -18,10 +17,10 @@ Rules in [STANDBY.md](docs/STANDBY.md#terminals-archived-from-the-phone).
   resumed in terminals on 12-21 got the record again 3, 13 and 28 seconds after their
   first reply. That is why the keeper waits thirty minutes. Not tested directly: resume
   an archived session, prompt once, and watch for the record at the end of the turn.
-- **Not yet seen from the keeper.** After the release, archive a terminal session on the
-  phone and read `standby.log` for `keeper: closed "…"` about half an hour later.
-- Six more terminals were in this state on 2026-12-30 (`close --dismissed` lists them).
-  Whether to close them was put to the user.
+- **Not yet seen from the keeper.** Archive a terminal session on the phone and read
+  `standby.log` for `keeper: closed "…"` about half an hour later.
+- Eight terminals were in this state on 2026-12-30. All were closed by hand on the user's
+  yes: the two reported with `close <id>`, six more with `close --dismissed --yes`.
 - Not done, and not asked for: ticking the session off (a done mark) when its row is
   archived. A closed one that ended unfinished still shows under `--unfinished`.
 - Out of reach: sessions started in the desktop app keep their own archive flag
